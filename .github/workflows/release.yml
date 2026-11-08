@@ -46,6 +46,9 @@ jobs:
       - name: Check JSON sessions and MP3 exports without audio hardware
         run: python tests/test_session.py
 
+      - name: Check embedded speech models when Metal is available
+        run: python tests/test_models.py -v
+
       - name: Split the ZIP and verify the extracted binary
         run: bash tools/archive.sh
 

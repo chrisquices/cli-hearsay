@@ -1,0 +1,62 @@
+#import <Foundation/Foundation.h>
+#import <Metal/Metal.h>
+#include "models.h"
+#include "vad.h"
+#include <algorithm>
+
+using namespace hearsay;
+
+// Link against the engine from the signed executable. Feed the generated PCM
+// straight to the detector and Whisper. No audio device is opened.
+int main(int argc, char **argv) {
+    @autoreleasepool {
+        if (argc != 8) return 1;
+        if (!MTLCreateSystemDefaultDevice()) return 77;
+        __attribute__((objc_precise_lifetime)) NSData *file =
+            [NSData dataWithContentsOfFile:@(argv[1]) options:NSDataReadingMappedAlways error:nil];
+        if (!file) return 1;
+        Bytes image{static_cast<const std::byte*>(file.bytes), file.length};
+        auto note = [&](int i) { return image.subspan(std::stoull(argv[i]), std::stoull(argv[i+1])); };
+        Assets assets{note(2), note(4), note(6)};
+        Options options;
+        options.temperature = 0;
+        Cancel cancel;
+        Model model(assets, options);
+        model.warmup(cancel);
+        Audio pcm;
+        double start = now(), first = 0;
+        model.speak("Hello, can you hear me?", cancel, [&](Audio&& part) {
+            if (pcm.empty()) first = now() - start;
+            pcm.insert(pcm.end(), part.begin(), part.end());
+        });
+        fprintf(stderr, "First chunk %.0f ms, generated %.2f seconds in %.2f seconds\n",
+                first * 1000, pcm.size() / 24000., now() - start);
+
+        // Resample from 24 to 16 kHz and append enough silence to close the turn.
+        Audio input;
+        for (size_t i = 0; i + 2 < pcm.size(); i += 3) {
+            input.push_back(pcm[i]);
+            input.push_back((pcm[i + 1] + pcm[i + 2]) * 0.5f);
+        }
+        input.resize(input.size() + 16000);
+        Detector detector(assets.silero, options.silenceMs);
+        Detector::Frame frame;
+        int starts = 0, ends = 0;
+        for (size_t i = 0; i + frame.size() <= input.size(); i += frame.size()) {
+            std::copy_n(input.data() + i, frame.size(), frame.begin());
+            auto action = detector.process(frame, true);
+            if (action == Detector::Action::started) ++starts;
+            if (action == Detector::Action::ended) {
+                ++ends;
+                Transcript progress;
+                auto text = model.transcribe(detector.takeAudio(), cancel, progress);
+                puts(text.c_str());
+            }
+        }
+        if (starts != 1 || ends != 1) {
+            fprintf(stderr, "Expected one spoken turn, got %d starts and %d ends\n", starts, ends);
+            return 1;
+        }
+        return 0;
+    }
+}
