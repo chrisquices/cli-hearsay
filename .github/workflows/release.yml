@@ -43,6 +43,9 @@ jobs:
       - name: Check the signed CLI and startup validation
         run: python tests/test_cli.py
 
+      - name: Check JSON sessions and MP3 exports without audio hardware
+        run: python tests/test_session.py
+
       - name: Split the ZIP and verify the extracted binary
         run: bash tools/archive.sh
 

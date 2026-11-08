@@ -181,3 +181,5 @@ See [NOTICE.txt](NOTICE.txt) for model and library credits. The signed `notices`
 ### Tests
 
 After building, run `python3 tests/test_cli.py` to check the packaged executable, startup options, reference files and output directory handling.
+
+Run `python3 tests/test_session.py` to check the JSON session, interruptions and MP3 exports. The test replaces the audio devices and speech generator with a pair of tones. Core Audio decodes the saved MP3 to check its length and the order of the phrases.
