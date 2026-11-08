@@ -177,3 +177,7 @@ python3 -m venv .build/venv
 The build downloads pinned inputs into `.build` and verifies their SHA-256 hashes. [src/models/models.sha256](src/models/models.sha256) lists the Whisper and Qwen files. The build prepares page-aligned weights, compiles the native code, links LAME and ONNX Runtime, and embeds the models, MLX runtime and [logo](src/images/logo.svg). It verifies the ad hoc signature before replacing `dist/hearsay`.
 
 See [NOTICE.txt](NOTICE.txt) for model and library credits. The signed `notices` resource includes the LAME, MLX, Silero and ONNX Runtime licenses.
+
+### Tests
+
+After building, run `python3 tests/test_cli.py` to check the packaged executable, startup options, reference files and output directory handling.

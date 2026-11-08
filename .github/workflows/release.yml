@@ -40,6 +40,9 @@ jobs:
           python -m pip install numpy==2.5.5
           python tools/build.py
 
+      - name: Check the signed CLI and startup validation
+        run: python tests/test_cli.py
+
       - name: Split the ZIP and verify the extracted binary
         run: bash tools/archive.sh
 
