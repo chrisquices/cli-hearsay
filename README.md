@@ -57,9 +57,19 @@ To [build the binary](#building-the-binary), you also need Xcode Command Line To
 
 ---
 
-## Installation
+## Download
 
-Copy `dist/hearsay` wherever you want to run it. You can also use a symlink. The executable includes the models, speech runtimes and MP3 encoder. It is ad hoc signed and has no Apple notarization.
+Download both parts of the [latest release](https://github.com/chrisquices/cli-hearsay/releases/latest) to the same folder.
+
+[Download part 1](https://github.com/chrisquices/cli-hearsay/releases/latest/download/hearsay.zip.001) · [Download part 2](https://github.com/chrisquices/cli-hearsay/releases/latest/download/hearsay.zip.002)
+
+Open Terminal in that folder and run the following command to extract `hearsay` on macOS.
+
+```bash
+cat hearsay.zip.001 hearsay.zip.002 | /usr/bin/tar -xf - && chmod +x hearsay
+```
+
+You can now move or symlink `hearsay` and delete both ZIP parts. The executable includes the models, speech runtimes and MP3 encoder. It is ad hoc signed and has no Apple notarization.
 
 At startup, HearSay maps the model weights directly from the executable. It extracts native libraries and Metal shaders into a private temporary directory and removes them after warm-up. The first launch can take longer while macOS checks the executable.
 
@@ -150,7 +160,7 @@ Whisper periodically revises the active window. For speech longer than 30 second
 
 ## Updating
 
-Quit HearSay, replace the `hearsay` executable and start it again. The models and runtimes update with the binary.
+GitHub Actions updates the [latest release](https://github.com/chrisquices/cli-hearsay/releases/latest) after a successful build on `main`. Quit HearSay and [download both parts](#download) from the same release to replace the executable. The models and runtimes update with it.
 
 ---
 

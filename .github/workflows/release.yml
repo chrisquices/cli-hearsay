@@ -1,0 +1,49 @@
+name: Build and publish HearSay
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push may supersede a build, but never interrupt an asset swap.
+concurrency:
+  group: hearsay-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Cache verified model inputs and downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            .build/inputs
+            .build/deps/*.whl
+            .build/deps/*.zip
+            .build/deps/*.tgz
+            .build/deps/*.tar.gz
+          key: inputs-${{ runner.arch }}-${{ hashFiles('src/models/models.sha256', 'tools/dependencies.py') }}
+
+      - name: Build and sign the standalone executable
+        run: |
+          python -m pip install numpy==2.5.5
+          python tools/build.py
+
+      - name: Split the ZIP and verify the extracted binary
+        run: bash tools/archive.sh
+
+      - name: Update the HearSay download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/release.sh
