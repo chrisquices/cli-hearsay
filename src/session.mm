@@ -156,7 +156,8 @@ class Session {
                         throw runtime_error("speak expects 1 to 8192 bytes of UTF-8 text without NUL");
                     speak(id, string(value.UTF8String, bytes));
                 } else if (finish) {
-                    if (!reply || (id && reply->turn != id) || reply->finished)
+                    if (!id) throw runtime_error("finish requires a turn");
+                    if (!reply || reply->turn != id || reply->finished)
                         throw runtime_error("No matching open reply to finish");
                     reply->finished = true;
                     checkPlayback();

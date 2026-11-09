@@ -127,6 +127,20 @@ class Session(unittest.TestCase):
         self.event("shutdown")
         self.assertEqual(list(self.clips.iterdir()), [Path(completed["audio_path"])])
 
+    def test_only_a_matching_turn_can_finish_a_streamed_reply(self):
+        self.launch(save=False)
+        self.phrase(7, streamed=True)
+        self.send("finish")
+        self.assertIn("turn", self.event("error")["message"])
+        self.send("finish", turn=6)
+        self.event("error", 6)
+
+        self.send("speak", turn=7, text="high")
+        self.send("finish", turn=7)
+        self.event("generating", 7)
+        self.event("generation_finished", 7)
+        self.assertEqual(self.event("playback_finished", 7)["audio_ms"], 480)
+
     def test_save_failure_keeps_session_usable(self):
         self.launch()
         self.clips.rmdir()
