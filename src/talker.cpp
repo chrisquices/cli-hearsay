@@ -126,10 +126,9 @@ void Model::synthesize(const vector<int>& text, const Cancel& cancel, const Audi
             unique.erase(std::unique(unique.begin(), unique.end()), unique.end());
             auto ids = indices(unique);
             auto chosen = mx::take(logits, ids, 0);
-            // Greedy decoding without a reference is prone to getting
-            // stuck in a repeated acoustic code. Use the same stronger
-            // penalty as reference-conditioned speech for that case.
-            float penalty = speaker || options.temperature == 0 ? 1.5f : 1.05f;
+            // Unconditioned speech can loop on quiet acoustic codes after
+            // the last word. Keep a lighter penalty for intentional repeats.
+            float penalty = speaker || options.temperature == 0 ? 1.5f : 1.25f;
             auto adjusted = mx::where(chosen < 0, chosen * penalty, chosen / penalty);
             logits = mx::put_along_axis(logits, ids, adjusted, 0);
         }

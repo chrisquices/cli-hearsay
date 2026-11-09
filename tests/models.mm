@@ -66,6 +66,20 @@ int main(int argc, char **argv) {
             fprintf(stderr, "Expected one spoken turn, got %d starts and %d ends\n", starts, ends);
             return 1;
         }
+
+        // This seed previously produced over ten seconds of trailing audio
+        // after a two-word notification at the default temperature.
+        Options defaults;
+        Model voice(assets, defaults);
+        mx::random::seed(19369);
+        size_t samples = 0;
+        voice.speak("Welcome back.", cancel, [&](Audio&& block) {
+            samples += block.size();
+            if (samples > 6 * 24000) {
+                fprintf(stderr, "Two-word reply exceeded six seconds\n");
+                exit(1);
+            }
+        });
         return 0;
     }
 }
