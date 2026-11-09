@@ -1,6 +1,7 @@
 #include "audio.h"
 #include "models.h"
 #include <cmath>
+#include <cstdlib>
 #include <stdexcept>
 
 // Keep the production session, Silero and MP3 encoder. Replace only the
@@ -27,10 +28,12 @@ void Model::speak(const string& text, const Cancel& token, const AudioSink& emit
 
 void AudioIO::open(bool microphone) {
     if (microphone) throw std::runtime_error("Microphone not available in tests");
+    held = std::getenv("HEARSAY_TEST_STALL_PLAYER") != nullptr;
 }
 void AudioIO::play(std::span<const float>) {
     auto current = generation;
     ++pending;
+    if (held) return;
     dispatch_async(dispatch_get_main_queue(), ^{
         if (current != generation) return;
         --pending;

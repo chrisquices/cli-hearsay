@@ -1,6 +1,7 @@
 """Drive the JSON session on a Mac with no GPU, microphone or speaker access."""
 from array import array
 import json
+import os
 from pathlib import Path
 import select
 import subprocess
@@ -35,10 +36,11 @@ class Session(unittest.TestCase):
         self.clips = Path(tmp.name).resolve() / "Voice Clips"
         self.clips.mkdir()
 
-    def launch(self, save=True):
+    def launch(self, save=True, stall=False):
         args = [self.exe, self.clips] if save else [self.exe]
+        env = dict(os.environ, HEARSAY_TEST_STALL_PLAYER="1") if stall else None
         self.proc = subprocess.Popen(args, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     bufsize=0)
+                                     env=env, bufsize=0)
         self.addCleanup(self.close)
         self.event("ready")
 
@@ -136,6 +138,21 @@ class Session(unittest.TestCase):
         self.phrase(2)
         path = self.event("playback_finished", 2)["audio_path"]
         self.assertTrue(Path(path).is_file())
+
+    def test_quit_with_a_full_playback_queue_discards_the_reply(self):
+        self.launch(stall=True)
+        # Two buffers per phrase. Fill all 32 slots before requesting another.
+        self.phrase(1, streamed=True)
+        for _ in range(15):
+            self.send("speak", turn=1, text="low")
+            self.event("generating", 1)
+            self.event("generation_finished", 1)
+        self.send("speak", turn=1, text="high")
+        self.event("generating", 1)
+        self.send("quit")
+
+        self.event("shutdown")
+        self.assertEqual(list(self.clips.iterdir()), [])
 
     def test_bad_json_and_invalid_turns_do_not_end_the_session(self):
         self.launch()

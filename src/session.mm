@@ -2,6 +2,7 @@
 #include "models.h"
 #include "mp3.h"
 #include <csignal>
+#include <semaphore>
 #include <stdexcept>
 #include <unistd.h>
 
@@ -31,7 +32,8 @@ struct Reply {
     Turn turn;
     Token token = std::make_shared<Cancel>();
     // Limit how far Qwen can run ahead of the speakers for long messages.
-    dispatch_semaphore_t slots = dispatch_semaphore_create(32);
+    using Slots = std::counting_semaphore<>;
+    std::shared_ptr<Slots> slots = std::make_shared<Slots>(32);
     std::shared_ptr<MP3> mp3;
     double requested, generationSeconds = 0;
     size_t frames = 0, jobs = 0;
@@ -221,6 +223,9 @@ class Session {
 
     void cancelReply(bool notify) {
         reply->token->requested = true;
+        // Stopping the player discards its callbacks. Wake the sole producer
+        // even when every slot belongs to a buffer that will never finish.
+        reply->slots->release();
         audio.interrupt();
         detector->interrupted();
         if (notify) sendEvent(@"interrupted", reply->turn);
@@ -309,8 +314,7 @@ class Session {
                 try {
                     model->speak(text, *token, [this, token, slots, &waiting](Audio&& data) {
                         auto waitStart = now();
-                        while (dispatch_semaphore_wait(slots, dispatch_time(DISPATCH_TIME_NOW, 20000000)))
-                            token->check();
+                        slots->acquire();
                         waiting += now() - waitStart;
                         token->check();
                         auto part = std::make_shared<Audio>(std::move(data));
@@ -426,7 +430,7 @@ public:
         audio.failed = [this](const string& message) { audioFailure(message); };
         audio.played = [this] {
             if (listening) detector->played();
-            if (reply) dispatch_semaphore_signal(reply->slots);
+            if (reply) reply->slots->release();
             checkPlayback();
         };
         detector = std::make_unique<Detector>(assets.silero, options.silenceMs);
