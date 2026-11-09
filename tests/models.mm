@@ -26,7 +26,13 @@ int main(int argc, char **argv) {
         Audio pcm;
         double start = now(), first = 0;
         model.speak("Hello, can you hear me?", cancel, [&](Audio&& part) {
-            if (pcm.empty()) first = now() - start;
+            if (pcm.empty()) {
+                first = now() - start;
+                if (part.size() != 1920) {
+                    fprintf(stderr, "Expected 80 ms of audio in the first chunk, got %zu samples\n", part.size());
+                    exit(1);
+                }
+            }
             pcm.insert(pcm.end(), part.begin(), part.end());
         });
         fprintf(stderr, "First chunk %.0f ms, generated %.2f seconds in %.2f seconds\n",

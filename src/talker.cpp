@@ -163,7 +163,9 @@ void Model::synthesize(const vector<int>& text, const Cancel& cancel, const Audi
         recent.push_back(next);
         if (recent.size() > 64) recent.erase(recent.begin());
         pending.push_back(block);
-        if (pending.size() == 2) flush();
+        // Start playback after one 80 ms frame. Send the next three promptly
+        // to build a cushion before switching to more efficient frame pairs.
+        if (frame < 4 || pending.size() == 2) flush();
     }
     flush();
     if (!warmup) throw std::runtime_error("Speech exceeded its duration limit. Send shorter phrases.");
