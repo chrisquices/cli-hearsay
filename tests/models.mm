@@ -20,6 +20,9 @@ int main(int argc, char **argv) {
         Assets assets{note(2), note(4), note(6)};
         Options options;
         options.temperature = 0;
+        // Qwen's pause after "Hello" can exceed the conversational default.
+        // Keep both clauses in one test turn on different Metal devices.
+        options.silenceMs = 1000;
         Cancel cancel;
         Model model(assets, options);
         model.warmup(cancel);
@@ -44,7 +47,7 @@ int main(int argc, char **argv) {
             input.push_back(pcm[i]);
             input.push_back((pcm[i + 1] + pcm[i + 2]) * 0.5f);
         }
-        input.resize(input.size() + 16000);
+        input.resize(input.size() + 2 * 16000);
         Detector detector(assets.silero, options.silenceMs);
         Detector::Frame frame;
         int starts = 0, ends = 0;

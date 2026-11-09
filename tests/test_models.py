@@ -36,7 +36,7 @@ class Models(unittest.TestCase):
 
         if result.returncode == 77:
             self.skipTest("A Metal device is required for model inference")
-        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(re.findall(r"[a-z]+", result.stdout.lower()), "hello can you hear me".split())
 
 
