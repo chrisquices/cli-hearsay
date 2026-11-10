@@ -23,9 +23,15 @@ fi
 
 # Upload under temporary names so a failed upload leaves both current links intact.
 parts=(hearsay.zip.001 hearsay.zip.002)
+discard_uploads() {
+    for file in "${parts[@]}"; do
+        gh release delete-asset latest "$file.next" --yes || true
+    done
+}
 for file in "${parts[@]}"; do
     ln -f "dist/$file" "dist/$file.next"
 done
+trap discard_uploads EXIT
 gh release upload latest dist/hearsay.zip.001.next dist/hearsay.zip.002.next --clobber
 release=$(gh api "$repo/releases/$id")
 for i in 0 1; do
@@ -36,7 +42,6 @@ for i in 0 1; do
     old[i]=$(jq -r --arg file "$file" '.assets[] | select(.name == $file) | .id' <<< "$release")
 done
 if ! is_current; then
-    for asset in "${next[@]}"; do gh api --method DELETE "$assets/$asset"; done
     exit 0
 fi
 
@@ -50,6 +55,7 @@ rollback() {
     for i in 0 1; do
         if [[ -n "${old[i]}" ]]; then rename "${old[i]}" "${parts[i]}" || true; fi
     done
+    discard_uploads
 }
 trap rollback EXIT
 for i in 0 1; do
@@ -58,6 +64,12 @@ done
 for i in 0 1; do rename "${next[i]}" "${parts[i]}"; done
 
 git push --force origin "$GITHUB_SHA:refs/tags/latest"
+# The tag and both verified files now match. A failed notes update must
+# never roll back the downloads independently of their source revision.
+trap - EXIT
+for asset in "${old[@]}"; do
+    if [[ -n "$asset" ]]; then gh api --method DELETE "$assets/$asset"; fi
+done
 gh api --silent --method PATCH "$repo/releases/$id" -F draft=false -f make_latest=true -f body='Download **hearsay.zip.001** and **hearsay.zip.002** into the same folder. Open Terminal there and run
 
 ```bash
@@ -66,7 +78,3 @@ cat hearsay.zip.001 hearsay.zip.002 | /usr/bin/tar -xf - && chmod +x hearsay
 ```
 
 Apple silicon, macOS 14 or later. All three speech models are included.'
-trap - EXIT
-for asset in "${old[@]}"; do
-    if [[ -n "$asset" ]]; then gh api --method DELETE "$assets/$asset"; fi
-done

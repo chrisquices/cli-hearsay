@@ -24,6 +24,9 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Check two-part release updates and rollback
+        run: python tests/test_release.py
+
       - name: Cache verified model inputs and downloads
         uses: actions/cache@v6
         with:

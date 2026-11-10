@@ -185,3 +185,5 @@ After building, run `python3 tests/test_cli.py` to check the packaged executable
 Run `python3 tests/test_session.py` to check the JSON session, interruptions and MP3 exports. The test replaces the audio devices and speech generator with a pair of tones. Core Audio decodes the saved MP3 to check its length and the order of the phrases.
 
 Run `python3 tests/test_models.py -v` on a Mac with Metal to check the embedded models together. It sends Qwen's generated audio through Silero and Whisper in memory and compares the transcript to the original sentence. It skips inference on runners without a Metal device.
+
+Run `python3 tests/test_release.py` with `jq` installed to check that both ZIP parts stay in sync during an update or failed upload. The test uses local files and requires no GitHub credentials.
