@@ -4,6 +4,7 @@
 #include <csignal>
 #include <semaphore>
 #include <stdexcept>
+#include <utility>
 #include <unistd.h>
 
 namespace hearsay {
@@ -344,10 +345,14 @@ class Session {
         });
     }
 
-    void transcribe(Audio data, bool final) {
-        auto samples = std::make_shared<Audio>(std::move(data));
+    void transcribe(bool final) {
         auto token = final ? session : (preview = std::make_shared<Cancel>());
         auto progress = transcription;
+        auto audioMs = detector->sampleCount() / 16;
+        // Preview jobs never overlap. A final pass can follow a cancelled
+        // preview, so leave its progress untouched until the queue catches up.
+        auto samples = std::make_shared<Audio>(final ? detector->takeAudio() :
+            detector->preview(std::exchange(progress->samples, 0)));
         if (final) transcription.reset();
         auto current = turn;
         double queued = now();
@@ -371,7 +376,7 @@ class Session {
                     if (!final) lastPreview = text;
                     sendEvent(final ? @"transcript_final" : @"transcript_partial", current, @{
                         @"text":@(text.c_str()), @"transcription_ms":@(llround(duration * 1000)),
-                        @"elapsed_ms":millis(queued), @"audio_ms":@(samples->size() / 16)
+                        @"elapsed_ms":millis(queued), @"audio_ms":@(audioMs)
                     });
                 });
             }
@@ -397,13 +402,13 @@ class Session {
                 if (preview) preview->requested = true;
                 preview.reset();
                 sendEvent(@"speech_ended", turn);
-                transcribe(detector->takeAudio(), true);
+                transcribe(true);
                 break;
             case Detector::Action::none: break;
         }
-        if (detector->recording() && !preview && detector->samples().size() >= nextPreview) {
-            nextPreview = detector->samples().size() + 19200;
-            transcribe(detector->samples(), false);
+        if (detector->recording() && !preview && detector->sampleCount() >= nextPreview) {
+            nextPreview = detector->sampleCount() + 19200;
+            transcribe(false);
         }
     }
 

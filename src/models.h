@@ -18,7 +18,7 @@ using Audio = vector<float>;
 using AudioSink = std::function<void(Audio&&)>;
 
 // Shared by successive previews and the final pass for one spoken turn.
-// Access is confined to the serial inference queue.
+// Between completed previews the main queue can retire the committed samples.
 struct Transcript {
     string committed;
     size_t samples = 0;

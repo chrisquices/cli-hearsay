@@ -20,7 +20,8 @@ public:
     void played();
     void interrupted();
     bool recording() const { return active; }
-    const std::vector<float>& samples() const { return audio; }
+    size_t sampleCount() const { return discarded + audio.size(); }
+    std::vector<float> preview(size_t committed);
     std::vector<float> takeAudio();
 
 private:
@@ -29,6 +30,7 @@ private:
     std::deque<std::vector<float>> upcoming, recent;
     std::deque<Frame> history;
     std::vector<float> audio;
+    size_t discarded = 0;
     Frame previous{};
     const int64_t silenceSamples;
     int64_t quiet = 0;

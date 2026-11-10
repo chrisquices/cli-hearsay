@@ -3,8 +3,33 @@
 #include "models.h"
 #include "vad.h"
 #include <algorithm>
+#include <utility>
 
 using namespace hearsay;
+
+static bool checkLongTurn(const Model& model, Bytes silero, const Audio& phrase) {
+    // Place speech on both sides of Whisper's 30-second window. Keep this
+    // one turn open so Whisper can commit the first phrase during a preview.
+    Detector detector(silero, 45000);
+    Audio input = phrase;
+    input.resize(30 * 16000);
+    input.insert(input.end(), phrase.begin(), phrase.end());
+    Detector::Frame frame;
+    for (size_t i = 0; i + frame.size() <= input.size(); i += frame.size()) {
+        std::copy_n(input.data() + i, frame.size(), frame.begin());
+        detector.process(frame, true);
+    }
+    const size_t total = detector.sampleCount();
+    Cancel cancel;
+    Transcript progress;
+    auto before = model.transcribe(detector.preview(0), cancel, progress);
+    size_t consumed = std::exchange(progress.samples, 0);
+    auto remaining = detector.preview(consumed);
+    if (consumed < 24 * 16000 || consumed + remaining.size() != total ||
+        detector.sampleCount() != total || progress.committed.empty() ||
+        before.size() <= progress.committed.size()) return false;
+    return model.transcribe(detector.takeAudio(), cancel, progress) == before;
+}
 
 // Link against the engine from the signed executable. Feed the generated PCM
 // straight to the detector and Whisper. No audio device is opened.
@@ -64,6 +89,10 @@ int main(int argc, char **argv) {
         }
         if (starts != 1 || ends != 1) {
             fprintf(stderr, "Expected one spoken turn, got %d starts and %d ends\n", starts, ends);
+            return 1;
+        }
+        if (!checkLongTurn(model, assets.silero, input)) {
+            fprintf(stderr, "Retiring transcribed samples changed the text or duration\n");
             return 1;
         }
 

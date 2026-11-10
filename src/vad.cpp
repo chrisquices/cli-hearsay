@@ -3,6 +3,7 @@
 #include <onnxruntime_cxx_api.h>
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 
 namespace hearsay {
 
@@ -57,6 +58,7 @@ void Detector::reset() {
     recent.clear();
     history.clear();
     audio.clear();
+    discarded = 0;
     previous.fill(0);
     quiet = voiced = held = tail = 0;
     active = false;
@@ -172,7 +174,19 @@ Detector::Action Detector::process(Frame frame, bool allowSpeech) {
     return Action::started;
 }
 
+std::vector<float> Detector::preview(size_t committed) {
+    // Whisper no longer revises this prefix. Preserve its duration, then copy
+    // only the remaining window for the asynchronous transcription pass.
+    if (committed) {
+        if (committed > audio.size()) throw std::logic_error("Invalid transcription window");
+        audio.erase(audio.begin(), audio.begin() + committed);
+        discarded += committed;
+    }
+    return audio;
+}
+
 std::vector<float> Detector::takeAudio() {
+    discarded = 0;
     return std::move(audio);
 }
 
