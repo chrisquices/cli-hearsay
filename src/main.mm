@@ -26,7 +26,7 @@ Usage
           [--silence-ms INTEGER] [--interrupt true|false] [--save-audio DIR]
 
 Options are fixed until you restart.
-  --reference-voice  Optional MP3 or WAV. Uses the first 15 seconds at most.
+  --reference-voice  Optional MP3 or WAV. Uses the first 30 seconds at most.
   --language         en (default), auto, es, fr, de, it, pt, ru, zh, ja, ko
   --temperature      0 to 1.5 inclusive, default 0.75
   --silence-ms       Positive integer, default 400
@@ -77,7 +77,7 @@ static std::vector<float> decodeReference(NSURL *url, bool mp3, int rate) {
     pcm.mBitsPerChannel = 32;
     checkAudio(ExtAudioFileSetProperty(file, kExtAudioFileProperty_ClientDataFormat, sizeof(pcm), &pcm));
     // Bound decoder work even for an hour-long file passed as a voice sample.
-    std::vector<float> audio(15 * rate);
+    std::vector<float> audio(30 * rate);
     size_t offset = 0;
     while (offset < audio.size()) {
         UInt32 count = UInt32(std::min<size_t>(8192, audio.size() - offset));
