@@ -111,7 +111,8 @@ void Model::warmup(const Cancel& cancel) {
     if (options.reference.empty()) {
         recognize(Audio(16000), cancel, false);
     } else {
-        auto transcript = recognize(options.reference16, cancel, true);
+        Transcript progress{.detectLanguage = true};
+        auto transcript = transcribe(options.reference16, cancel, progress);
         if (transcript.empty()) throw std::runtime_error("No words detected in the reference voice");
         referenceText = tokenize(transcript);
         speaker = speakerVector(options.reference);

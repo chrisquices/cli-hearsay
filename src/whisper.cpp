@@ -112,12 +112,12 @@ string Model::transcribe(std::span<const float> audio, const Cancel& cancel, Tra
                 minimum = energy;
             }
         }
-        auto segment = recognize(audio.first(boundary), cancel, false);
+        auto segment = recognize(audio.first(boundary), cancel, progress.detectLanguage);
         if (!segment.empty()) progress.committed += segment + " ";
         progress.samples += boundary;
         audio = audio.subspan(boundary);
     }
-    return trim(progress.committed + recognize(audio, cancel, false));
+    return trim(progress.committed + recognize(audio, cancel, progress.detectLanguage));
 }
 
 }  // namespace hearsay

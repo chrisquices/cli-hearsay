@@ -115,7 +115,7 @@ Send complete, speakable phrases as they arrive. Each phrase starts a new synthe
 
 | Flag | Default | Accepted values |
 | --- | --- | --- |
-| `--reference-voice` | Unconditioned voice | Local MP3 or WAV. The first 30 seconds at most are transcribed and encoded once. A clear, short recording of one speaker works best. |
+| `--reference-voice` | Unconditioned voice | Local MP3 or WAV. The first 60 seconds at most are transcribed and encoded once. A clear, short recording of one speaker works best. |
 | `--language` | `en` | `auto`, `en`, `es`, `fr`, `de`, `it`, `pt`, `ru`, `zh`, `ja`, `ko`. Applies to transcription and speech. The reference language is detected independently. |
 | `--temperature` | `0.75` | A number from 0 through 1.5. Zero selects the most likely token. |
 | `--silence-ms` | `400` | Positive integer. Time below the speech threshold before ending a turn, evaluated every 32 ms. |

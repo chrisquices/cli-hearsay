@@ -22,6 +22,7 @@ using AudioSink = std::function<void(Audio&&)>;
 struct Transcript {
     string committed;
     size_t samples = 0;
+    bool detectLanguage = false;
 };
 
 // Only the inference thread touches MLX. Audio I/O and the speech detector
