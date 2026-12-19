@@ -75,7 +75,7 @@ def build():
             "index": folder / "index",
             "weights": folder / "weights",
             "silero": INPUTS / "silero.onnx",
-            "logo.svg": SRC / "images/logo.svg",
+            "logo.svg": SRC / "img/logo.svg",
             "notices": BUILD / "notices",
         })
         result.replace(output)

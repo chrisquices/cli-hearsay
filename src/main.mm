@@ -25,7 +25,7 @@ Usage
   hearsay [--reference-voice PATH] [--language CODE] [--temperature NUMBER]
           [--silence-ms INTEGER] [--interrupt true|false] [--save-audio DIR]
 
-Options are fixed until you restart.
+Options:
   --reference-voice  Optional MP3 or WAV. Uses the first 60 seconds at most.
   --language         en (default), auto, es, fr, de, it, pt, ru, zh, ja, ko
   --temperature      0 to 1.5 inclusive, default 0.75
@@ -34,6 +34,12 @@ Options are fixed until you restart.
   --save-audio       Save each completed reply as an MP3 in DIR. Off by default.
   --help, -h         Show this help and exit
 
+Examples:
+  hearsay --language en --silence-ms 400
+  hearsay --reference-voice "voice.wav" --save-audio ./replies
+
+Session:
+Options are fixed until you restart.
 Send one JSON object per line on stdin. Read events from stdout.
 The microphone is off until start. Wait for ready before sending commands.
 
@@ -97,6 +103,10 @@ static std::vector<float> decodeReference(NSURL *url, bool mp3, int rate) {
     return audio;
 }
 
+struct UnknownOption : runtime_error {
+    using runtime_error::runtime_error;
+};
+
 static Options parse(int argc, char **argv) {
     Options options;
     std::set<string> seen;
@@ -104,8 +114,11 @@ static Options parse(int argc, char **argv) {
     for (int i = 1; i < argc; ++i) {
         string key = argv[i];
         if (key != "--language" && key != "--silence-ms" && key != "--temperature" &&
-            key != "--interrupt" && key != "--reference-voice" && key != "--save-audio")
+            key != "--interrupt" && key != "--reference-voice" && key != "--save-audio") {
+            if (key.starts_with("-"))
+                throw UnknownOption("Unknown option '" + key + "'. Run --help for usage.");
             throw runtime_error("Unknown option " + key + ". See hearsay --help");
+        }
         if (!seen.insert(key).second) throw runtime_error("Duplicate option " + key);
         if (++i >= argc || !*argv[i] || std::string_view(argv[i]).starts_with("--"))
             throw runtime_error("Missing value for " + key);
@@ -248,6 +261,9 @@ int main(int argc, char **argv) {
             auto run = loadRuntime();
             Assets assets{asset("index"), asset("weights"), asset("silero")};
             return run(options, assets, started, releaseFiles);
+        } catch (const UnknownOption& e) {
+            fprintf(stderr, "Error: %s\n", e.what());
+            return 2;
         } catch (const std::exception& e) {
             fprintf(stderr, "hearsay: %s\n", e.what());
             return 1;

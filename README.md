@@ -1,6 +1,6 @@
 <br />
 <div align="center">
-    <img src="./src/images/logo.svg" alt="HearSay" height="100">
+    <img src="./src/img/logo.svg" alt="HearSay" height="100">
 </div>
 
 <h1 align="center">HearSay</h1>
@@ -127,7 +127,7 @@ Restart the process to change an option. Without a reference, the generated voic
 
 ### Commands
 
-Launch one long-lived child process with stdin and stdout pipes. Both directions use UTF-8 JSON Lines. Read stdout continuously. Startup and command-line failures can also be reported on stderr. Invalid startup options exit with a nonzero status. Malformed commands emit an `error` event and leave the session running.
+Launch one long-lived child process with stdin and stdout pipes. Both directions use UTF-8 JSON Lines. Read stdout continuously. Startup and command-line failures can also be reported on stderr. Unknown flags exit with status 2. Other startup failures exit with status 1. Malformed commands emit an `error` event and leave the session running.
 
 | Operation | Behavior |
 | --- | --- |
@@ -174,7 +174,7 @@ python3 -m venv .build/venv
 .build/venv/bin/python tools/build.py
 ```
 
-The build downloads pinned inputs into `.build` and verifies their SHA-256 hashes. [src/models/models.sha256](src/models/models.sha256) lists the Whisper and Qwen files. The build prepares page-aligned weights, compiles the native code, links LAME and ONNX Runtime, and embeds the models, MLX runtime and [logo](src/images/logo.svg). It verifies the ad hoc signature before replacing `dist/hearsay`.
+The build downloads pinned inputs into `.build` and verifies their SHA-256 hashes. [src/models/models.sha256](src/models/models.sha256) lists the Whisper and Qwen files. The build prepares page-aligned weights, compiles the native code, links LAME and ONNX Runtime, and embeds the models, MLX runtime and [logo](src/img/logo.svg). It verifies the ad hoc signature before replacing `dist/hearsay`.
 
 See [NOTICE.txt](NOTICE.txt) for model and library credits. The signed `notices` resource includes the LAME, MLX, Silero and ONNX Runtime licenses.
 
