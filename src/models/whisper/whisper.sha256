@@ -1,0 +1,3 @@
+9564a6a5d66637e9207234f6c17ea583162c4edc35fd44a087e37768bf5ffc5b  whisper/model.safetensors
+cce11bfe3aaa6ae9e072ea2637caaec8795e68d9b67e655a5af16ee509681a4c  whisper/generation_config.json
+e2aa043ef015641d363d8288e7c241c85e36a5c761fb303598e0710233344387  whisper/vocab.json
